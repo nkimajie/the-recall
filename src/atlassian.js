@@ -1,6 +1,6 @@
 // All Jira and Confluence calls. Every URL is built with the `route` tag.
 // `as` is 'user' for anything a person clicks, 'app' for triggers, the sweep and background checks.
-import api, { route } from '@forge/api';
+import { asApp, asUser, route } from '@forge/api';
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]{0,19}-\d{1,9}$/;
 const PAGE_ID = /^\d{1,20}$/;
@@ -9,7 +9,7 @@ export const isIssueKey = (k) => typeof k === 'string' && ISSUE_KEY.test(k);
 export const isPageId = (id) => typeof id === 'string' && PAGE_ID.test(id);
 
 function client(as) {
-  return as === 'app' ? api.asApp() : api.asUser();
+  return as === 'app' ? asApp() : asUser();
 }
 
 function describeStatus(status, product) {

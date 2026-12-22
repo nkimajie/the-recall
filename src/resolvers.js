@@ -1,12 +1,15 @@
 // UI endpoints. Every input from the browser is untrusted: check it, take the actor from the
 // Forge context, then call the service.
-import Resolver from '@forge/resolver';
+import * as resolverModule from '@forge/resolver';
 import * as store from './store.js';
 import * as atl from './atlassian.js';
 import { service, UserError } from './service.js';
 import { sample } from './sample.js';
 import { views } from './views.js';
 
+// With "type": "module" the bundler hands a default import the whole CommonJS exports object,
+// so take the class from it (works with either interop).
+const Resolver = resolverModule.default?.default ?? resolverModule.default;
 const resolver = new Resolver();
 
 const CLAIM_ID = /^CLM-\d{1,6}$/;
