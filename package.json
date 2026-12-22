@@ -1,0 +1,20 @@
+{
+  "name": "the-recall",
+  "version": "1.0.0",
+  "description": "The Recall: when a business claim stops being true, find it everywhere and fix it.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/bridge": "^7.5.1",
+    "@forge/kvs": "^2.1.5",
+    "@forge/react": "^12.6.2",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  }
+}

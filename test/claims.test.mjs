@@ -1,0 +1,17 @@
+import {test} from 'node:test';import a from 'node:assert/strict';
+import * as c from '../src/core/claims.js';
+const W=['99.9% uptime','uptime of 99.9%'];const f=(h,w=W)=>c.findWording(c.storageToText(h),w);
+test('finds claim across inline markup and nbsp',()=>{a.ok(f('<p>We offer 99.9%&nbsp;<strong>uptime</strong>.</p>'));a.ok(f('<p>99.9 % Uptime</p>'));a.ok(f('<li>An uptime of 99.9%, always</li>'))});
+test('ignores near misses',()=>{for(const h of ['<p>199.9% uptime</p>','<p>99.95% uptime</p>','<p>1,99.9% uptime</p>','<p>99.9% uptimes</p>','<td>99.9%</td><td>uptime</td>','<p>99.5% uptime</p>'])a.equal(f(h),null,h)});
+test('number ending a wording',()=>{a.equal(f('<p>rated 4.95</p>',['rated 4.9']),null);a.ok(f('<p>rated 4.9.</p>',['rated 4.9']))});
+test('reads numbers',()=>{const n=(h,l='Monthly uptime')=>c.readNumber(c.storageToText(h),l);
+a.equal(n('<tr><th>Monthly uptime</th><td>99.95%</td></tr>').value,99.95);a.equal(n('<p>Customers: 12,500</p>','Customers').value,12500);
+a.equal(n('<p>Monthly uptime 99.9</p><p>Monthly uptime 99.5</p>').status,'ambiguous');a.equal(n('<p>none</p>').status,'missing')});
+const now='2026-12-22T15:00:00Z',P={type:'page_number',label:'Monthly uptime',operator:'>=',target:99.9};
+test('proof verdicts',()=>{const e=(p,s)=>c.evaluateProof(p,s,now).verdict;
+a.equal(e(P,{text:'Monthly uptime 99.95%'}),'TRUE');a.equal(e(P,{text:'Monthly uptime 99.5%'}),'FALSE');a.equal(e(P,{error:'403'}),'UNKNOWN');a.equal(e(P,{text:'x'}),'UNKNOWN');
+a.equal(e({...P,expiresOn:'2026-12-21'},{text:'Monthly uptime 99.95'}),'FALSE');a.equal(e({...P,expiresOn:'2026-12-22'},{text:'Monthly uptime 99.95'}),'TRUE');
+a.equal(e({type:'issue_status',issueKey:'A-1',allowed:['Done']},{status:'done'}),'TRUE');a.equal(e({type:'issue_status',issueKey:'A-1',allowed:['Done']},{status:'To Do'}),'FALSE');
+a.equal(e({type:'page_text',text:'SOC 2 Type II: valid'},{text:'SOC 2 Type II: lapsed'}),'FALSE')});
+test('place state and progress',()=>{const p={kind:'page'};a.equal(c.placeState(p,{wordingFound:true,taskDone:true}),'DONE_BUT_STILL_THERE');a.equal(c.placeState(p,{wordingFound:false}),'FIXED_VERIFIED');a.equal(c.placeState(p,{wordingFound:null}),'UNKNOWN');
+a.equal(c.placeState({kind:'external'},{taskDone:true}),'OPEN');a.deepEqual(c.progress([{state:'FIXED_VERIFIED'},{state:'OPEN'},{state:'EXCLUDED'}]),{fixed:1,total:2,complete:false});a.equal(c.progress([]).complete,false)});

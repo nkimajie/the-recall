@@ -1,0 +1,174 @@
+app:
+  id: ari:cloud:ecosystem::app/c0755693-1c01-4aa8-a589-976e636eeb6b
+  runtime:
+    name: nodejs22.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - search:confluence
+    - read:page:confluence
+    - write:page:confluence
+    - delete:page:confluence
+    - write:confluence-content
+    - read:space:confluence
+    - read:confluence-content.summary
+
+modules:
+  jira:globalPage:
+    - key: recall-center
+      title: The Recall
+      resource: center
+      render: native
+      resolver:
+        function: resolver
+  jira:issuePanel:
+    - key: recall-task-panel
+      title: The Recall
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: issue-panel
+      render: native
+      resolver:
+        function: resolver
+  confluence:contentBylineItem:
+    - key: page-claims
+      title: Claims
+      resource: byline
+      render: native
+      resolver:
+        function: resolver
+
+  rovo:agent:
+    - key: claims-agent
+      name: The Recall
+      description: Tells you whether a business claim is still true, shows the proof,
+        and lists where it is used.
+      prompt: resource:prompts;agent.txt
+      conversationStarters:
+        - Can I still say we have 99.9% uptime?
+        - Which claims are being recalled right now?
+        - Where do we still use the SOC 2 claim?
+      actions:
+        - check-claim
+        - list-claim-uses
+        - get-recall-status
+        - start-recall
+
+  action:
+    - key: check-claim
+      name: Check claim
+      function: action-check-claim
+      actionVerb: GET
+      description: Check whether a business claim is approved and still true. Returns
+        the verdict, the proof, and approved wording. Use before publishing or
+        repeating any claim.
+      inputs:
+        text:
+          title: Claim text
+          type: string
+          required: true
+          description: The claim or sentence to check, exactly as the user wrote it
+    - key: list-claim-uses
+      name: List claim uses
+      function: action-list-uses
+      actionVerb: GET
+      description: List every recorded place a claim is used and whether each place is
+        fixed.
+      inputs:
+        claimId:
+          title: Claim ID
+          type: string
+          required: true
+          description: Claim ID returned by check-claim, for example CLM-1
+    - key: get-recall-status
+      name: Get recall status
+      function: action-recall-status
+      actionVerb: GET
+      description: Get the progress of one recall, or of all open recalls when no
+        claim ID is given.
+      inputs:
+        claimId:
+          title: Claim ID
+          type: string
+          required: false
+          description: Optional claim ID, for example CLM-1
+    - key: start-recall
+      name: Start recall
+      function: action-start-recall
+      actionVerb: TRIGGER
+      description: Start a recall for a claim that is no longer true. Creates one Jira
+        task per place. Only call after the user has explicitly confirmed.
+      inputs:
+        claimId:
+          title: Claim ID
+          type: string
+          required: true
+          description: Claim ID to recall, for example CLM-1
+        replacementText:
+          title: Replacement wording
+          type: string
+          required: true
+          description: The approved new wording, or the word REMOVE if the claim must be
+            deleted
+
+  rovo:mcp:
+    - key: claims-mcp
+      name: The Recall
+      tools:
+        - check-claim
+        - list-claim-uses
+        - get-recall-status
+
+  trigger:
+    - key: page-changed
+      function: on-page-changed
+      events:
+        - avi:confluence:updated:page
+        - avi:confluence:trashed:page
+    - key: issue-changed
+      function: on-issue-changed
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+  scheduledTrigger:
+    - key: hourly-sweep
+      function: sweep
+      interval: hour
+
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: action-check-claim
+      handler: index.checkClaim
+    - key: action-list-uses
+      handler: index.listClaimUses
+    - key: action-recall-status
+      handler: index.getRecallStatus
+    - key: action-start-recall
+      handler: index.startRecallAction
+    - key: on-page-changed
+      handler: index.onPageChanged
+    - key: on-issue-changed
+      handler: index.onIssueChanged
+    - key: sweep
+      handler: index.sweep
+      timeoutSeconds: 300
+
+resources:
+  - key: center
+    path: src/frontend/center.jsx
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+  - key: byline
+    path: src/frontend/byline.jsx
+  - key: prompts
+    path: prompts
