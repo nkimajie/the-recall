@@ -26,6 +26,7 @@ modules:
   jira:globalPage:
     - key: recall-center
       title: The Recall
+      icon: resource:icons;logo.svg
       resource: center
       render: native
       resolver:
@@ -33,7 +34,7 @@ modules:
   jira:issuePanel:
     - key: recall-task-panel
       title: The Recall
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:icons;logo.svg
       resource: issue-panel
       render: native
       resolver:
@@ -49,6 +50,7 @@ modules:
   rovo:agent:
     - key: claims-agent
       name: The Recall
+      icon: resource:icons;logo.svg
       description: Tells you whether a business claim is still true, shows the proof,
         and lists where it is used.
       prompt: resource:prompts;agent.txt
@@ -172,3 +174,5 @@ resources:
     path: src/frontend/byline.jsx
   - key: prompts
     path: prompts
+  - key: icons
+    path: assets
