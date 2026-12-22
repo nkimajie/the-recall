@@ -8,7 +8,7 @@ It takes about five minutes. Sample data uses Northwind Cloud, a fictional compa
 4. Click **Break the proof**. Monthly uptime on the "Service metrics (sample)" page drops to 99.5%. The "99.9% uptime" claim turns red, **No longer true**, with six places.
 5. Click **Start recall**, enter `99.5% uptime`, and click **Create 6 tasks and start recall**. One Jira task per place is created and assigned.
 6. In Confluence, edit **Pricing page copy (sample)**, change 99.9% to 99.5%, and publish. Back in The Recall, its card turns green: **Fixed, checked by The Recall**. The screen refreshes every 5 seconds.
-7. In Jira, move another page's task (for example Enterprise sales pitch) to **Done** without editing its page. Its card shows **Task closed, claim still there**, the task panel shows a red warning, and the task gets one comment.
+7. In Jira, move another page's task (for example Enterprise sales pitch) to **Done** without editing its page. Its card shows **Task closed, claim still there** and the task gets one comment. On the task, open **The Recall** panel (from the issue's Apps button if it isn't showing) to see the red warning.
 8. For an outside place, click **Confirm fixed** and add a link or note. A recall closes only when every place is fixed.
 9. If Rovo is enabled, open the Rovo chat, choose **The Recall** agent and ask: "Can I still say we have 99.9% uptime?"
 
