@@ -89,6 +89,7 @@ export function createViews({ store = realStore, atl = realAtl } = {}) {
         loaded: !sample.loading && !sample.failed, loading: Boolean(sample.loading), failed: sample.failed || null,
         canBreak: Boolean(sample.claimIds?.[0]) && rows.some((r) => r.id === sample.claimIds[0] && r.state === 'TRUE'),
         claimId: sample.claimIds?.[0] || null,
+        claimState: rows.find((r) => r.id === sample.claimIds?.[0])?.state || null,
       } : null,
     };
   }

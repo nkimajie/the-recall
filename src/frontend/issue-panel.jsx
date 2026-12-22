@@ -72,7 +72,7 @@ const App = () => {
       ) : claim.state === 'RECALLING' ? (
         <Stack space="space.100">
           <Label labelFor="fix-proof">Link or note that shows it's fixed (required)</Label>
-          <Textfield id="fix-proof" value={proof} onChange={(e) => setProof(e.target.value)} placeholder="https://example.com/pricing" />
+          <Textfield id="fix-proof" defaultValue="" onChange={(e) => setProof(e.target.value)} placeholder="https://example.com/pricing" />
           <HelperMessage>This place is outside Atlassian, so a person confirms the fix.</HelperMessage>
           <Inline><LoadingButton appearance="primary" isLoading={busy === 'taskConfirmFixed'} isDisabled={proof.trim().length < 3} onClick={() => act('taskConfirmFixed', { proof })}>Confirm fixed</LoadingButton></Inline>
         </Stack>

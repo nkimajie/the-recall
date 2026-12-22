@@ -223,8 +223,9 @@ define('issueTypes', async (p) => {
 });
 
 define('sampleSetup', async () => {
-  const [spaces, projects, confluence] = await Promise.all([atl.listSpaces(), atl.listProjects(), atl.confluenceStatus()]);
+  const [spaces, projects, confluence, settings] = await Promise.all([atl.listSpaces(), atl.listProjects(), atl.confluenceStatus(), store.getSettings()]);
   return {
+    defaultProjectId: settings.projectId || null,
     spaces: spaces.ok ? spaces.spaces : [], spacesError: spaces.ok ? null : spaces.error,
     projects: projects.ok ? projects.projects : [], projectsError: projects.ok ? null : projects.error,
     confluence,

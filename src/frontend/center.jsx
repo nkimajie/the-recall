@@ -214,7 +214,11 @@ const CenterList = ({ data, onOpen, onAdd, onSample, onBreak, breaking, onRemove
             <Text>
               {data.sample.canBreak
                 ? 'Everything is green. Click "Break the proof" to drop Monthly uptime to 99.5% on the Service metrics page and watch the recall begin.'
-                : 'Open the "99.9% uptime" claim to start a recall, then fix a page and watch its card turn green.'}
+                : data.sample.claimState === 'RETIRED'
+                  ? 'The sample recall is finished and the claim is retired. To run it again, remove the sample data and load it again.'
+                  : data.sample.claimState === 'RECALLING'
+                    ? 'A recall is open. Fix a sample page in Confluence and watch its card turn green.'
+                    : 'Open the "99.9% uptime" claim to start a recall, then fix a page and watch its card turn green.'}
             </Text>
             <ButtonGroup label="Sample data actions">
               {data.sample.canBreak && <LoadingButton appearance="warning" isLoading={breaking} onClick={onBreak}>Break the proof</LoadingButton>}
@@ -260,7 +264,9 @@ const PlaceCard = ({ place, claimState, siteUrl, onAction, busy }) => {
           <Inline><Lozenge appearance={d.appearance} isBold={place.state !== 'EXCLUDED' && d.appearance !== 'default'}>{d.label}</Lozenge></Inline>
           {place.restricted
             ? <Text size="small" color="color.text.subtle">You can't open this page, so its title and quote are hidden.</Text>
-            : place.quote && <Quote>{place.quote}</Quote>}
+            : place.quote && (fixed
+              ? <Stack space="space.025"><Text size="small" color="color.text.subtlest">Used to say</Text><Text as="strike" color="color.text.subtlest">{place.quote}</Text></Stack>
+              : <Quote>{place.quote}</Quote>)}
           {place.state === 'DONE_BUT_STILL_THERE' && (
             <Text color="color.text.danger" weight="semibold">This task is closed, but the claim is still on the page.</Text>
           )}
@@ -582,10 +588,10 @@ const AddClaimModal = ({ me, onClose, onDone }) => {
       <ModalBody>
         <Stack space="space.250">
           <Field id="claim-text" label="Claim wording" required help="Exactly as it's published, for example: 99.9% uptime">
-            <Textfield id="claim-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="99.9% uptime" />
+            <Textfield id="claim-text" defaultValue={text} onChange={(e) => setText(e.target.value)} placeholder="99.9% uptime" />
           </Field>
           <Field id="claim-variants" label="Other phrasings" help="One per line, for example: uptime of 99.9%">
-            <TextArea id="claim-variants" value={variants} onChange={(e) => setVariants(e.target.value)} placeholder="uptime of 99.9%" />
+            <TextArea id="claim-variants" defaultValue={variants} onChange={(e) => setVariants(e.target.value)} placeholder="uptime of 99.9%" />
           </Field>
           <Field id="claim-owner" label="Claim owner" required>
             <UserPicker id="claim-owner" name="owner" label="Claim owner" defaultValue={me || undefined} onChange={(u) => setOwnerId(u?.id || null)} />
@@ -600,14 +606,14 @@ const AddClaimModal = ({ me, onClose, onDone }) => {
           </Stack>
           {type !== 'issue_status' && (
             <Field id="proof-page" label="Proof page link" required help="Paste the Confluence page link, or its page ID">
-              <Textfield id="proof-page" value={pageId} onChange={(e) => reset(setPageId)(e.target.value)} placeholder="https://your-site.atlassian.net/wiki/spaces/OPS/pages/123456/Service+metrics" />
+              <Textfield id="proof-page" defaultValue={pageId} onChange={(e) => reset(setPageId)(e.target.value)} placeholder="https://your-site.atlassian.net/wiki/spaces/OPS/pages/123456/Service+metrics" />
             </Field>
           )}
           {type === 'page_number' && (
             <Inline space="space.200" shouldWrap>
               <Box xcss={xcss({ minWidth: '240px', flexGrow: 1 })}>
                 <Field id="proof-label" label="Label before the number" required>
-                  <Textfield id="proof-label" value={label} onChange={(e) => reset(setLabel)(e.target.value)} placeholder="Monthly uptime" />
+                  <Textfield id="proof-label" defaultValue={label} onChange={(e) => reset(setLabel)(e.target.value)} placeholder="Monthly uptime" />
                 </Field>
               </Box>
               <Box xcss={xcss({ width: '180px' })}>
@@ -618,26 +624,26 @@ const AddClaimModal = ({ me, onClose, onDone }) => {
               </Box>
               <Box xcss={xcss({ width: '140px' })}>
                 <Field id="proof-target" label="Target" required>
-                  <Textfield id="proof-target" value={target} onChange={(e) => reset(setTarget)(e.target.value)} placeholder="99.9" />
+                  <Textfield id="proof-target" defaultValue={target} onChange={(e) => reset(setTarget)(e.target.value)} placeholder="99.9" />
                 </Field>
               </Box>
             </Inline>
           )}
           {type === 'page_text' && (
             <Field id="proof-text" label="Text the page must contain" required>
-              <Textfield id="proof-text" value={proofText} onChange={(e) => reset(setProofText)(e.target.value)} placeholder="SOC 2 Type II: valid" />
+              <Textfield id="proof-text" defaultValue={proofText} onChange={(e) => reset(setProofText)(e.target.value)} placeholder="SOC 2 Type II: valid" />
             </Field>
           )}
           {type === 'issue_status' && (
             <Inline space="space.200" shouldWrap>
               <Box xcss={xcss({ width: '200px' })}>
                 <Field id="proof-issue" label="Jira issue key" required>
-                  <Textfield id="proof-issue" value={issueKey} onChange={(e) => reset(setIssueKey)(e.target.value)} placeholder="SEC-12" />
+                  <Textfield id="proof-issue" defaultValue={issueKey} onChange={(e) => reset(setIssueKey)(e.target.value)} placeholder="SEC-12" />
                 </Field>
               </Box>
               <Box xcss={xcss({ minWidth: '240px', flexGrow: 1 })}>
                 <Field id="proof-allowed" label="Status it must have" required help="Separate several statuses with commas">
-                  <Textfield id="proof-allowed" value={allowed} onChange={(e) => reset(setAllowed)(e.target.value)} placeholder="Done" />
+                  <Textfield id="proof-allowed" defaultValue={allowed} onChange={(e) => reset(setAllowed)(e.target.value)} placeholder="Done" />
                 </Field>
               </Box>
             </Inline>
@@ -751,7 +757,7 @@ const FindPlacesModal = ({ claimId, onClose, onDone }) => {
           <TabPanel>
             <Box xcss={S.section}>
               <Field id="page-link" label="Confluence page link" required help="The Recall opens the page and checks the claim is really there.">
-                <Textfield id="page-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://your-site.atlassian.net/wiki/spaces/MKT/pages/123456/Pricing" />
+                <Textfield id="page-link" defaultValue={link} onChange={(e) => setLink(e.target.value)} placeholder="https://your-site.atlassian.net/wiki/spaces/MKT/pages/123456/Pricing" />
               </Field>
             </Box>
           </TabPanel>
@@ -760,16 +766,16 @@ const FindPlacesModal = ({ claimId, onClose, onDone }) => {
               <Stack space="space.200">
                 <Text color="color.text.subtle">Websites, decks and proposals outside Atlassian. During a recall, their owner confirms the fix with a link or note.</Text>
                 <Field id="ext-title" label="Name" required>
-                  <Textfield id="ext-title" value={ext.title} onChange={(e) => setExt({ ...ext, title: e.target.value })} placeholder="Public website pricing page" />
+                  <Textfield id="ext-title" defaultValue={ext.title} onChange={(e) => setExt({ ...ext, title: e.target.value })} placeholder="Public website pricing page" />
                 </Field>
                 <Field id="ext-url" label="Link" required help="Must start with https://">
-                  <Textfield id="ext-url" value={ext.url} onChange={(e) => setExt({ ...ext, url: e.target.value })} placeholder="https://example.com/pricing" />
+                  <Textfield id="ext-url" defaultValue={ext.url} onChange={(e) => setExt({ ...ext, url: e.target.value })} placeholder="https://example.com/pricing" />
                 </Field>
                 <Field id="ext-owner" label="Owner" required>
                   <UserPicker id="ext-owner" name="ext-owner" label="Owner" onChange={(u) => setExt({ ...ext, ownerId: u?.id || null })} />
                 </Field>
                 <Field id="ext-quote" label="Where it says it" help="Optional, for example: Slide 4">
-                  <Textfield id="ext-quote" value={ext.quote} onChange={(e) => setExt({ ...ext, quote: e.target.value })} />
+                  <Textfield id="ext-quote" defaultValue={ext.quote} onChange={(e) => setExt({ ...ext, quote: e.target.value })} />
                 </Field>
               </Stack>
             </Box>
@@ -827,11 +833,11 @@ const StartRecallModal = ({ claimId, early, onClose, onDone }) => {
             <Text>{`Each place gets a Jira task assigned to its owner, with the old wording, the new wording and a link. Confluence pages count as fixed only when the claim is really gone.`}</Text>
             {early && (
               <Field id="early-reason" label="Why recall it now?" required help={`This claim is "${CLAIM_STATE[setup.claim.state]?.label}", so a reason is recorded.`}>
-                <Textfield id="early-reason" value={earlyReason} onChange={(e) => setEarlyReason(e.target.value)} placeholder="Legal asked us to stop using it" />
+                <Textfield id="early-reason" defaultValue={earlyReason} onChange={(e) => setEarlyReason(e.target.value)} placeholder="Legal asked us to stop using it" />
               </Field>
             )}
             <Field id="new-wording" label="Approved new wording" required={!remove}>
-              <Textfield id="new-wording" value={replacement} isDisabled={remove} onChange={(e) => setReplacement(e.target.value)} placeholder="99.5% uptime" />
+              <Textfield id="new-wording" defaultValue={replacement} isDisabled={remove} onChange={(e) => setReplacement(e.target.value)} placeholder="99.5% uptime" />
             </Field>
             <Checkbox isChecked={remove} onChange={(e) => setRemove(e.target.checked)} label="Remove it: there's no replacement wording" />
             <Field id="recall-project" label="Jira project for the tasks" required error={setup.projectsError}>
@@ -879,7 +885,7 @@ const ConfirmFixedModal = ({ claimId, place, onClose, onDone }) => {
         <Stack space="space.200">
           <Text>{`"${place.title}" is outside Atlassian, so The Recall can't check it. Add proof that the claim is gone.`}</Text>
           <Field id="fix-proof" label="Link or note" required help="For example the updated page link, or 'Deck v5 uploaded to the sales drive'">
-            <Textfield id="fix-proof" value={proof} onChange={(e) => setProof(e.target.value)} />
+            <Textfield id="fix-proof" defaultValue={proof} onChange={(e) => setProof(e.target.value)} />
           </Field>
           {error && <ErrorMessage>{error}</ErrorMessage>}
         </Stack>
@@ -907,7 +913,7 @@ const ExcludeModal = ({ claimId, place, onClose, onDone }) => {
         <Stack space="space.200">
           <Text>{`"${place.title}" won't count toward the recall. The reason is kept in the closing record.`}</Text>
           <Field id="exclude-reason" label="Reason" required>
-            <Textfield id="exclude-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="It quotes a competitor's claim" />
+            <Textfield id="exclude-reason" defaultValue={reason} onChange={(e) => setReason(e.target.value)} placeholder="It quotes a competitor's claim" />
           </Field>
           {error && <ErrorMessage>{error}</ErrorMessage>}
         </Stack>
@@ -950,7 +956,7 @@ const LoadSampleModal = ({ onClose, onDone }) => {
   const [error, setError] = useState(null);
   const [busy, run] = useAsync();
   useEffect(() => {
-    call('sampleSetup').then((s) => { setSetup(s); setSpaceId(s.spaces[0]?.id || null); setProjectId(s.projects[0]?.id || null); }).catch((e) => setError(e.message));
+    call('sampleSetup').then((s) => { setSetup(s); setSpaceId(s.spaces[0]?.id || null); setProjectId((s.defaultProjectId && s.projects.some((p) => p.id === s.defaultProjectId) ? s.defaultProjectId : s.projects[0]?.id) || null); }).catch((e) => setError(e.message));
   }, []);
   const load = async () => {
     setError(null);
